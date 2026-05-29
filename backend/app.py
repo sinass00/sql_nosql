@@ -27,6 +27,7 @@ def get_mongo():
 @app.route('/api/generate', methods=['POST'])
 def generate():
     pass  # Murad + Dmytro write here
+    //hello_world
 
 
 # ══════════════════════════════════════════════════════════════════════
