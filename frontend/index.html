@@ -42,7 +42,23 @@
           });
       }
     </script>
-    <button>Migrate to MongoDB</button>
+    <!-- <button>Migrate to MongoDB</button> -->
+    <button onclick="migrateData()">Migrate to MongoDB</button>
+
+    <p id="migrate-result"></p>
+
+    <script>
+      function migrateData() {
+        fetch('/api/migrate', { method: 'POST' })
+          .then(response => response.json())
+          .then(data => {
+            document.getElementById('migrate-result').innerText = data.message;
+          })
+          .catch(error => {
+            document.getElementById('migrate-result').innerText = 'Error: ' + error;
+          });
+      }
+    </script>
   </div>
 
   <script>

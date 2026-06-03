@@ -217,10 +217,136 @@ def generate():
 # ══════════════════════════════════════════════════════════════════════
 # MURAD + DMYTRO – migrate SQL → MongoDB
 # ══════════════════════════════════════════════════════════════════════
+# @app.route('/api/migrate', methods=['POST'])
+# def migrate():
+#     pass  # Murad + Dmytro write here
 @app.route('/api/migrate', methods=['POST'])
 def migrate():
-    pass  # Murad + Dmytro write here
+    try:
+        sql = get_sql()
+        cursor = sql.cursor(dictionary=True)
+        mongo = get_mongo()
 
+        # Clear MongoDB first
+        mongo["benutzer"].delete_many({})
+        mongo["kurse"].delete_many({})
+
+        # Benutzer + Rollen
+        cursor.execute("SELECT * FROM Benutzer")
+        users = cursor.fetchall()
+
+        for user in users:
+            user_id = user["UserID"]
+
+            cursor.execute("SELECT * FROM Student WHERE StudentenID = %s", (user_id,))
+            student = cursor.fetchone()
+
+            cursor.execute("SELECT * FROM Lehrer WHERE LehrerID = %s", (user_id,))
+            lehrer = cursor.fetchone()
+
+            role = None
+            extra = {}
+
+            if student:
+                role = "Student"
+                extra = {
+                    "studentenID": student["StudentenID"],
+                    "studienstatus": student["Studienstatus"],
+                    "einschreibedatum": str(student["Einschreibedatum"])
+                }
+
+            if lehrer:
+                role = "Lehrer"
+                extra = {
+                    "lehrerID": lehrer["LehrerID"],
+                    "fachgebiet": lehrer["Fachgebiet"],
+                    "qualifikation": lehrer["Qualifikation"]
+                }
+
+            mongo["benutzer"].insert_one({
+                "userID": user["UserID"],
+                "name": user["Name"],
+                "alter": user["Alter"],
+                "email": user["EMail"],
+                "passwort": user["Passwort"],
+                "rolle": role,
+                "details": extra
+            })
+
+        # Kurse mit Lektionen, Ressourcen, Anmeldungen, Voraussetzungen, Lehrer
+        cursor.execute("SELECT * FROM Kurs")
+        courses = cursor.fetchall()
+
+        for course in courses:
+            kurs_id = course["KursID"]
+
+            cursor.execute("SELECT * FROM Lektion WHERE KursID = %s", (kurs_id,))
+            lessons = cursor.fetchall()
+
+            lesson_docs = []
+            for lesson in lessons:
+                cursor.execute(
+                    """
+                    SELECT * FROM Ressource
+                    WHERE KursID = %s AND LektionNummer = %s
+                    """,
+                    (kurs_id, lesson["LektionNummer"])
+                )
+                resources = cursor.fetchall()
+
+                lesson_docs.append({
+                    "lektionNummer": lesson["LektionNummer"],
+                    "titel": lesson["Titel"],
+                    "ressourcen": [
+                        {
+                            "ressourcenID": r["RessourcenID"],
+                            "dateiname": r["Dateiname"],
+                            "dateityp": r["Dateityp"],
+                            "uploaddatum": str(r["Uploaddatum"]),
+                            "dateigroesse": r["Dateigroesse"]
+                        }
+                        for r in resources
+                    ]
+                })
+
+            cursor.execute("SELECT StudentenID FROM meldetsichan WHERE KursID = %s", (kurs_id,))
+            registrations = cursor.fetchall()
+
+            cursor.execute("SELECT VoraussetzungKursID FROM setztvoraus WHERE KursID = %s", (kurs_id,))
+            prerequisites = cursor.fetchall()
+
+            cursor.execute("SELECT LehrerID FROM verwaltet WHERE KursID = %s", (kurs_id,))
+            teachers = cursor.fetchall()
+
+            mongo["kurse"].insert_one({
+                "kursID": kurs_id,
+                "titel": course["Titel"],
+                "kategorie": course["Kategorie"],
+                "lektionen": lesson_docs,
+                "angemeldeteStudenten": [
+                    r["StudentenID"] for r in registrations
+                ],
+                "voraussetzungen": [
+                    p["VoraussetzungKursID"] for p in prerequisites
+                ],
+                "verwaltetVon": [
+                    t["LehrerID"] for t in teachers
+                ]
+            })
+
+        cursor.close()
+        sql.close()
+
+        return jsonify({
+            "success": True,
+            "message": "Migration to MongoDB finished successfully."
+        })
+
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "message": str(e)
+        }), 500
 
 # ══════════════════════════════════════════════════════════════════════
 # MURAD – UC1 Kursanmeldung
