@@ -24,10 +24,6 @@ def get_mongo():
 # ══════════════════════════════════════════════════════════════════════
 # MURAD + DMYTRO – generate random data
 # ══════════════════════════════════════════════════════════════════════
-# @app.route('/api/generate', methods=['POST'])
-# def generate():
-#     pass  # Murad + Dmytro write here
-#     //hello_world
 @app.route('/api/generate', methods=['POST'])
 def generate():
     try:

@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html>
+
 <head>...</head>
+
 <body>
 
   <!-- ── MURAD ── UC1 Kursanmeldung ──────────────── -->
@@ -23,7 +25,23 @@
 
   <!-- ── MURAD + DMYTRO ── Generate Data + Migrate ── -->
   <div>
-    <button>Generate Data</button>
+    <!-- <button>Generate Data</button> -->
+    <button onclick="generateData()">Generate Data</button>
+
+    <p id="generate-result"></p>
+
+    <script>
+      function generateData() {
+        fetch('/api/generate', { method: 'POST' })
+          .then(response => response.json())
+          .then(data => {
+            document.getElementById('generate-result').innerText = data.message;
+          })
+          .catch(error => {
+            document.getElementById('generate-result').innerText = 'Error: ' + error;
+          });
+      }
+    </script>
     <button>Migrate to MongoDB</button>
   </div>
 
@@ -34,4 +52,5 @@
   </script>
 
 </body>
+
 </html>
