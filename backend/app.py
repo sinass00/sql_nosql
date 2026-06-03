@@ -24,10 +24,198 @@ def get_mongo():
 # ══════════════════════════════════════════════════════════════════════
 # MURAD + DMYTRO – generate random data
 # ══════════════════════════════════════════════════════════════════════
+# @app.route('/api/generate', methods=['POST'])
+# def generate():
+#     pass  # Murad + Dmytro write here
+#     //hello_world
 @app.route('/api/generate', methods=['POST'])
 def generate():
-    pass  # Murad + Dmytro write here
-    //hello_world
+    try:
+        conn = get_sql()
+        cursor = conn.cursor()
+
+        # Clear existing data
+        cursor.execute("SET FOREIGN_KEY_CHECKS = 0;")
+        tables = [
+            "setztvoraus",
+            "Zeugnis",
+            "Ressource",
+            "Lektion",
+            "meldetsichan",
+            "verwaltet",
+            "Student",
+            "Lehrer",
+            "Kurs",
+            "Benutzer"
+        ]
+        for table in tables:
+            cursor.execute(f"DELETE FROM {table};")
+        cursor.execute("SET FOREIGN_KEY_CHECKS = 1;")
+
+        # Benutzer: Students
+        students_users = [
+            (101, "Dmytro Kostariev", 22, "dmytro.kostariev@student.univie.ac.at", "pass101"),
+            (102, "Murad Alhajmurad", 23, "murad.alhajmurad@student.univie.ac.at", "pass102"),
+            (103, "Seyedsina Shariatzadeh", 24, "seyedsina.shariatzadeh@student.univie.ac.at", "pass103"),
+            (104, "Lisa Huber", 21, "lisa.huber@student.univie.ac.at", "pass104"),
+            (105, "Paul Steiner", 22, "paul.steiner@student.univie.ac.at", "pass105"),
+            (106, "Nina Weiss", 23, "nina.weiss@student.univie.ac.at", "pass106")
+        ]
+
+        # Benutzer: Teachers
+        teacher_users = [
+            (501, "Sina", 25, "sina@mail.com", "1234"),
+            (502, "Paul", 34, "paul@mail.com", "12345")
+        ]
+
+        cursor.executemany(
+            "INSERT INTO Benutzer (UserID, Name, `Alter`, EMail, Passwort) VALUES (%s, %s, %s, %s, %s)",
+            students_users + teacher_users
+        )
+
+        # Student
+        students = [
+            (101, "aktiv", "2026-03-01"),
+            (102, "aktiv", "2026-03-02"),
+            (103, "aktiv", "2026-03-03"),
+            (104, "aktiv", "2026-03-04"),
+            (105, "aktiv", "2026-03-05"),
+            (106, "aktiv", "2026-03-06")
+        ]
+
+        cursor.executemany(
+            "INSERT INTO Student (StudentenID, Studienstatus, Einschreibedatum) VALUES (%s, %s, %s)",
+            students
+        )
+
+        # Lehrer
+        teachers = [
+            (501, "Informatik", "PhD"),
+            (502, "Mathe", "Master")
+        ]
+
+        cursor.executemany(
+            "INSERT INTO Lehrer (LehrerID, Fachgebiet, Qualifikation) VALUES (%s, %s, %s)",
+            teachers
+        )
+
+        # Kurs
+        courses = [
+            (201, "Programming 2", "Programmierung"),
+            (202, "Database Systems", "Datenbanken"),
+            (203, "Modelling", "Modellierung"),
+            (204, "Foundations of Intelligent Systems", "Intelligente Systeme"),
+            (205, "Software Engineering 1", "Software Engineering"),
+            (206, "Mathematik 1", "Mathematik"),
+
+            (301, "Programming 2", "Programmierung"),
+            (302, "Database Systems", "Datenbanken"),
+            (303, "Foundations of Intelligent Systems", "Intelligente Systeme"),
+            (304, "Software Engineering 1", "Software Engineering"),
+            (305, "Information Security Management", "IT-Sicherheit"),
+            (306, "Statistics 1", "Statistik"),
+
+            (601, "SQL Basic", "Datenbank System"),
+            (602, "C++ Advanced", "Programmierung"),
+            (603, "SQL Advanced", "Datenbank System")
+        ]
+
+        cursor.executemany(
+            "INSERT INTO Kurs (KursID, Titel, Kategorie) VALUES (%s, %s, %s)",
+            courses
+        )
+
+        # Kursanmeldungen
+        registrations = [
+            (101, 201),
+            (102, 202),
+            (103, 203),
+            (104, 204),
+            (105, 205),
+            (106, 206)
+        ]
+
+        cursor.executemany(
+            "INSERT INTO meldetsichan (StudentenID, KursID) VALUES (%s, %s)",
+            registrations
+        )
+
+        # Voraussetzungen
+        prerequisites = [
+            (202, 201),
+            (203, 202),
+            (204, 202),
+            (205, 203),
+            (206, 201),
+            (206, 202)
+        ]
+
+        cursor.executemany(
+            "INSERT INTO setztvoraus (KursID, VoraussetzungKursID) VALUES (%s, %s)",
+            prerequisites
+        )
+
+        # Lektionen
+        lessons = [
+            (1, "Control Structures and Methods", 301),
+            (1, "Entity-Relationship Modelling", 302),
+            (1, "Knowledge Representation", 303),
+            (1, "Requirements Engineering", 304),
+            (1, "Risk Management and Security Policies", 305),
+            (1, "Probability and Descriptive Statistics", 306)
+        ]
+
+        cursor.executemany(
+            "INSERT INTO Lektion (LektionNummer, Titel, KursID) VALUES (%s, %s, %s)",
+            lessons
+        )
+
+        # Ressourcen
+        resources = [
+            (401, "control_structures_slides.pdf", "pdf", "2026-03-01", 1200, 1, 301),
+            (402, "er_model_diagram.png", "png", "2026-03-02", 980, 1, 302),
+            (403, "knowledge_representation_handout.pdf", "pdf", "2026-03-03", 1100, 1, 303),
+            (404, "requirements_checklist.docx", "docx", "2026-03-04", 760, 1, 304),
+            (405, "security_policies_overview.pptx", "pptx", "2026-03-05", 1500, 1, 305),
+            (406, "statistics_dataset.csv", "csv", "2026-03-06", 530, 1, 306)
+        ]
+
+        cursor.executemany(
+            """
+            INSERT INTO Ressource
+            (RessourcenID, Dateiname, Dateityp, Uploaddatum, Dateigroesse, LektionNummer, KursID)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            resources
+        )
+
+        # Lehrer verwaltet Kurs
+        managed_courses = [
+            (501, 601),
+            (501, 602),
+            (502, 602),
+            (501, 603)
+        ]
+
+        cursor.executemany(
+            "INSERT INTO verwaltet (LehrerID, KursID) VALUES (%s, %s)",
+            managed_courses
+        )
+
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        return jsonify({
+            "success": True,
+            "message": "Random test data generated successfully."
+        })
+
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "message": str(e)
+        }), 500
 
 
 # ══════════════════════════════════════════════════════════════════════
