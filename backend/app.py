@@ -398,31 +398,196 @@ def mongo_report2():
 # SINA – UC3 Kurs verwalten
 # ══════════════════════════════════════════════════════════════════════
 
-# SQL
+@app.route('/api/sql/teachers')
+def get_teachers():
+    db = get_sql()
+    cursor = db.cursor(dictionary=True)
+    cursor.execute('''
+        SELECT l.LehrerID, b.Name
+        FROM Lehrer l
+        JOIN Benutzer b ON l.LehrerID = b.UserID
+        ORDER BY b.Name
+    ''')
+    result = cursor.fetchall()
+    cursor.close()
+    db.close()
+    return jsonify(result)
+ 
+ 
+@app.route('/api/sql/courses')
+def get_courses():
+    db = get_sql()
+    cursor = db.cursor(dictionary=True)
+    cursor.execute('SELECT KursID, Titel, Kategorie FROM Kurs ORDER BY Titel')
+    result = cursor.fetchall()
+    cursor.close()
+    db.close()
+    return jsonify(result)
+ 
+ 
 @app.route('/api/sql/create-course', methods=['POST'])
 def create_course():
-    pass  
-
+    data      = request.get_json()
+    titel     = data['titel']
+    kategorie = data['kategorie']
+    lehrerID  = int(data['lehrerID'])
+ 
+    db = get_sql()
+    cursor = db.cursor()
+ 
+    # get next KursID
+    cursor.execute('SELECT COALESCE(MAX(KursID), 0) + 1 FROM Kurs')
+    next_id = cursor.fetchone()[0]
+ 
+    # insert new course
+    cursor.execute(
+        'INSERT INTO Kurs (KursID, Titel, Kategorie) VALUES (%s, %s, %s)',
+        (next_id, titel, kategorie)
+    )
+ 
+    # assign teacher to course
+    cursor.execute(
+        'INSERT INTO verwaltet (LehrerID, KursID) VALUES (%s, %s)',
+        (lehrerID, next_id)
+    )
+ 
+    db.commit()
+    cursor.close()
+    db.close()
+    return jsonify({'success': True, 'kursID': next_id})
+ 
+ 
 @app.route('/api/sql/edit-course', methods=['POST'])
 def edit_course():
-    pass 
-
+    data      = request.get_json()
+    kursID    = int(data['kursID'])
+    titel     = data['titel']
+    kategorie = data['kategorie']
+ 
+    db = get_sql()
+    cursor = db.cursor()
+    cursor.execute(
+        'UPDATE Kurs SET Titel=%s, Kategorie=%s WHERE KursID=%s',
+        (titel, kategorie, kursID)
+    )
+    db.commit()
+    cursor.close()
+    db.close()
+    return jsonify({'success': True})
+ 
+ 
 @app.route('/api/sql/report3')
 def report3():
-    pass  
+    db = get_sql()
+    cursor = db.cursor(dictionary=True)
+    cursor.execute('''
+        SELECT b.UserID, b.Name, l.LehrerID, k.Kategorie,
+               COUNT(k.KursID) AS Anzahl_Kurse
+        FROM Benutzer b
+        JOIN Lehrer l    ON b.UserID   = l.LehrerID
+        JOIN verwaltet v ON l.LehrerID = v.LehrerID
+        JOIN Kurs k      ON v.KursID   = k.KursID
+        WHERE k.Kategorie = 'Datenbank System'
+        GROUP BY b.UserID, b.Name, l.LehrerID, k.Kategorie
+    ''')
+    result = cursor.fetchall()
+    cursor.close()
+    db.close()
+    return jsonify(result)
 
 # MongoDB
+ 
+@app.route('/api/mongo/teachers')
+def mongo_get_teachers():
+    db = get_mongo()
+    result = list(db.users.find(
+        {'role': 'teacher'},
+        {'_id': 0, 'userID': 1, 'name': 1}
+    ))
+    return jsonify(result)
+ 
+ 
+@app.route('/api/mongo/courses')
+def mongo_get_courses():
+    db = get_mongo()
+    result = list(db.kurse.find(
+        {},
+        {'_id': 0, 'kursID': 1, 'titel': 1, 'kategorie': 1}
+    ))
+    return jsonify(result)
+ 
+ 
 @app.route('/api/mongo/create-course', methods=['POST'])
 def mongo_create_course():
-    pass  
-
+    data      = request.get_json()
+    titel     = data['titel']
+    kategorie = data['kategorie']
+    lehrerID  = int(data['lehrerID'])
+ 
+    db = get_mongo()
+ 
+    # get next kursID
+    last    = db.kurse.find_one(sort=[('kursID', -1)])
+    next_id = (last['kursID'] + 1) if last else 1
+ 
+    # insert course
+    result = db.kurse.insert_one({
+        'kursID'   : next_id,
+        'titel'    : titel,
+        'kategorie': kategorie,
+        'lektionen': []
+    })
+ 
+    # assign teacher
+    db.users.update_one(
+        {'userID': lehrerID, 'role': 'teacher'},
+        {'$addToSet': {'managedCourses': result.inserted_id}}
+    )
+ 
+    return jsonify({'success': True, 'kursID': next_id})
+ 
+ 
 @app.route('/api/mongo/edit-course', methods=['POST'])
 def mongo_edit_course():
-    pass  
-
+    data      = request.get_json()
+    kursID    = int(data['kursID'])
+    titel     = data['titel']
+    kategorie = data['kategorie']
+ 
+    db = get_mongo()
+    db.kurse.update_one(
+        {'kursID': kursID},
+        {'$set': {'titel': titel, 'kategorie': kategorie}}
+    )
+    return jsonify({'success': True})
+ 
+ 
 @app.route('/api/mongo/report3')
 def mongo_report3():
-    pass  # test
+    db = get_mongo()
+    result = list(db.users.aggregate([
+        {'$match' : {'role': 'teacher'}},
+        {'$unwind': '$managedCourses'},
+        {'$lookup': {
+            'from'        : 'kurse',
+            'localField'  : 'managedCourses',
+            'foreignField': '_id',
+            'as'          : 'kurs'
+        }},
+        {'$unwind': '$kurs'},
+        {'$match' : {'kurs.kategorie': 'Datenbank System'}},
+        {'$group' : {
+            '_id'         : {'userID': '$userID', 'name': '$name'},
+            'Anzahl_Kurse': {'$sum': 1}
+        }},
+        {'$project': {
+            '_id'         : 0,
+            'UserID'      : '$_id.userID',
+            'Name'        : '$_id.name',
+            'Anzahl_Kurse': 1
+        }}
+    ]))
+    return jsonify(result)
 
 # ══════════════════════════════════════════════════════════════════════
 # Serve frontend
