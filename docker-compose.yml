@@ -41,8 +41,8 @@ services:
 
   webapp:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: group12_webapp
     restart: unless-stopped
     ports:

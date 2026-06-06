@@ -3,7 +3,7 @@ import mysql.connector
 from pymongo import MongoClient
 import os
 
-app = Flask(__name__, static_folder='../frontend')
+app = Flask(__name__, static_folder='../frontend', static_url_path='')
 
 # ── DB connections ──────────────────────────────────────────────────
 def get_sql():
@@ -593,10 +593,10 @@ def mongo_report3():
 # Serve frontend
 # ══════════════════════════════════════════════════════════════════════
 
-@app.route('/')
-def serve():
+@app.route('/', defaults={'path': ''})
+@app.route('/<path:path>')
+def serve(path):
     return send_from_directory(app.static_folder, 'index.html')
-
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=3000, debug=True)
