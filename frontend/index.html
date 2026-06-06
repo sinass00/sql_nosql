@@ -18,10 +18,63 @@
   </div>
 
   <!-- ── SINA ── UC3 Kurs verwalten ───────────────── -->
-  <div>
-    <button>Kurs anlegen</button>
-    <!-- her buttons, tables, forms -->
-  </div>
+    <div id="sina-section">
+
+      <!-- Mode Switch -->
+      <button onclick="sinaMode('sql')">SQL</button>
+      <button onclick="sinaMode('mongo')">MongoDB</button>
+      <hr/>
+
+      <!-- Create Course -->
+      <h3>Neuen Kurs anlegen</h3>
+      <label>Teacher:</label>
+      <select id="sina-teacher"></select>
+      <br/>
+      <label>Titel:</label>
+      <input id="sina-titel" type="text" placeholder="Kurs Titel"/>
+      <br/>
+      <label>Kategorie:</label>
+      <select id="sina-kat">
+        <option>Datenbank System</option>
+        <option>Programmierung</option>
+        <option>Mathematik</option>
+        <option>IT-Sicherheit</option>
+        <option>Software Engineering</option>
+        <option>Intelligente Systeme</option>
+        <option>Statistik</option>
+      </select>
+      <br/>
+      <button onclick="sinaCreate()">Kurs anlegen</button>
+      <hr/>
+
+      <!-- Edit Course -->
+      <h3>Kurs bearbeiten</h3>
+      <label>Kurs:</label>
+      <select id="sina-edit-course"></select>
+      <br/>
+      <label>Neuer Titel:</label>
+      <input id="sina-edit-titel" type="text" placeholder="Neuer Titel"/>
+      <br/>
+      <label>Kategorie:</label>
+      <select id="sina-edit-kat">
+        <option>Datenbank System</option>
+        <option>Programmierung</option>
+        <option>Mathematik</option>
+        <option>IT-Sicherheit</option>
+        <option>Software Engineering</option>
+        <option>Intelligente Systeme</option>
+        <option>Statistik</option>
+      </select>
+      <br/>
+      <button onclick="sinaEdit()">Kurs bearbeiten</button>
+      <hr/>
+
+      <!-- Report -->
+      <h3>Report 3 – Courses per Teacher</h3>
+      <button onclick="sinaReport()">Run Report</button>
+      <div id="sina-report"></div>
+
+    </div>      
 
   <!-- ── MURAD + DMYTRO ── Generate Data + Migrate ── -->
   <div>
@@ -64,7 +117,75 @@
   <script>
     // Murad's functions
     // Dmytro's functions
-    // Sina's functions
+    
+    // ── SINA ──────────────────────────────────────────────
+    let sinaDb = 'sql';
+
+    function sinaMode(m) {
+      sinaDb = m;
+      loadSinaDropdowns();
+    }
+
+    async function loadSinaDropdowns() {
+      const base = sinaDb === 'sql' ? '/api/sql' : '/api/mongo';
+
+      const teachers = await fetch(base + '/teachers').then(r => r.json());
+      const courses  = await fetch(base + '/courses').then(r => r.json());
+
+      document.getElementById('sina-teacher').innerHTML =
+        teachers.map(t => `<option value="${t.LehrerID || t.userID}">${t.Name || t.name}</option>`).join('');
+
+      document.getElementById('sina-edit-course').innerHTML =
+        courses.map(c => `<option value="${c.KursID || c.kursID}">${c.Titel || c.titel}</option>`).join('');
+    }
+
+    async function sinaCreate() {
+      const base = sinaDb === 'sql' ? '/api/sql' : '/api/mongo';
+      const r = await fetch(base + '/create-course', {
+        method : 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body   : JSON.stringify({
+          titel    : document.getElementById('sina-titel').value,
+          kategorie: document.getElementById('sina-kat').value,
+          lehrerID : document.getElementById('sina-teacher').value,
+        })
+      });
+      const d = await r.json();
+      alert(d.error || 'Course created! ID: ' + d.kursID);
+      loadSinaDropdowns();
+    }
+
+    async function sinaEdit() {
+      const base = sinaDb === 'sql' ? '/api/sql' : '/api/mongo';
+      const r = await fetch(base + '/edit-course', {
+        method : 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body   : JSON.stringify({
+          kursID   : document.getElementById('sina-edit-course').value,
+          titel    : document.getElementById('sina-edit-titel').value,
+          kategorie: document.getElementById('sina-edit-kat').value,
+        })
+      });
+      const d = await r.json();
+      alert(d.error || 'Course updated!');
+      loadSinaDropdowns();
+    }
+
+    async function sinaReport() {
+      const base = sinaDb === 'sql' ? '/api/sql' : '/api/mongo';
+      const rows = await fetch(base + '/report3').then(r => r.json());
+      const el   = document.getElementById('sina-report');
+
+      if (!rows.length) { el.innerHTML = 'No results.'; return; }
+
+      const cols = Object.keys(rows[0]);
+      el.innerHTML = `<table border="1" cellpadding="8">
+        <tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>
+        ${rows.map(r => `<tr>${cols.map(c => `<td>${r[c]}</td>`).join('')}</tr>`).join('')}
+      </table>`;
+    }
+
+    loadSinaDropdowns();
   </script>
 
 </body>
