@@ -6,78 +6,136 @@
 <body>
   <!-- Hidden until logged in -->
   <div id="sina-main" style="display:none">
-  <!-- all your UC3 forms here -->
-</div>
+    <!-- all your UC3 forms here -->
+  </div>
   <!-- ── MURAD ── UC1 Kursanmeldung ──────────────── -->
-  <div>
-    <button>Anmelden</button>
-    <!-- his buttons, tables, forms -->
+  <div id="murad-section">
+    <h2>Murad – Kursanmeldung</h2>
+
+    <button onclick="muradMode('sql')">SQL</button>
+    <button onclick="muradMode('mongo')">MongoDB</button>
+    <hr />
+
+    <label>Student:</label>
+    <select id="murad-student"></select>
+    <br />
+
+    <label>Kurs:</label>
+    <select id="murad-course"></select>
+    <br />
+
+    <button onclick="muradEnrol()">Anmelden</button>
+
+    <p id="murad-result"></p>
+
+    <hr />
+
+    <h3>Report 1 – Anzahl Studenten pro Kurs</h3>
+    <button onclick="muradReport()">Run Report</button>
+    <div id="murad-report"></div>
   </div>
 
   <!-- ── DMYTRO ── UC2 Lektion hinzufügen ─────────── -->
-  <div>
-    <button>Lektion hinzufügen</button>
-    <!-- his buttons, tables, forms -->
+  <div id="dmytro-section">
+    <h2>Dmytro – Lektion mit Ressource hinzufügen</h2>
+
+    <button onclick="dmytroMode('sql')">SQL</button>
+    <button onclick="dmytroMode('mongo')">MongoDB</button>
+    <hr />
+
+    <label>Kurs:</label>
+    <select id="dmytro-course"></select>
+    <br />
+
+    <label>Lektion Nummer:</label>
+    <input id="dmytro-lesson-number" type="number" value="2" />
+    <br />
+
+    <label>Lektion Titel:</label>
+    <input id="dmytro-lesson-title" type="text" value="Neue Lektion" />
+    <br />
+
+    <label>Dateiname:</label>
+    <input id="dmytro-file-name" type="text" value="new_resource.pdf" />
+    <br />
+
+    <label>Dateityp:</label>
+    <input id="dmytro-file-type" type="text" value="pdf" />
+    <br />
+
+    <label>Dateigröße:</label>
+    <input id="dmytro-file-size" type="number" value="1000" />
+    <br />
+
+    <button onclick="dmytroAddLesson()">Lektion hinzufügen</button>
+
+    <p id="dmytro-result"></p>
+
+    <hr />
+
+    <h3>Report 2 – Anzahl Ressourcen pro Kurs</h3>
+    <button onclick="dmytroReport()">Run Report</button>
+    <div id="dmytro-report"></div>
   </div>
 
   <!-- ── SINA ── UC3 Kurs verwalten ───────────────── -->
-    <div id="sina-section">
+  <div id="sina-section">
 
-      <!-- Mode Switch -->
-      <button onclick="sinaMode('sql')">SQL</button>
-      <button onclick="sinaMode('mongo')">MongoDB</button>
-      <hr/>
+    <!-- Mode Switch -->
+    <button onclick="sinaMode('sql')">SQL</button>
+    <button onclick="sinaMode('mongo')">MongoDB</button>
+    <hr />
 
-      <!-- Create Course -->
-      <h3>Neuen Kurs anlegen</h3>
-      <label>Teacher:</label>
-      <select id="sina-teacher"></select>
-      <br/>
-      <label>Titel:</label>
-      <input id="sina-titel" type="text" placeholder="Kurs Titel"/>
-      <br/>
-      <label>Kategorie:</label>
-      <select id="sina-kat">
-        <option>Datenbank System</option>
-        <option>Programmierung</option>
-        <option>Mathematik</option>
-        <option>IT-Sicherheit</option>
-        <option>Software Engineering</option>
-        <option>Intelligente Systeme</option>
-        <option>Statistik</option>
-      </select>
-      <br/>
-      <button onclick="sinaCreate()">Kurs anlegen</button>
-      <hr/>
+    <!-- Create Course -->
+    <h3>Neuen Kurs anlegen</h3>
+    <label>Teacher:</label>
+    <select id="sina-teacher"></select>
+    <br />
+    <label>Titel:</label>
+    <input id="sina-titel" type="text" placeholder="Kurs Titel" />
+    <br />
+    <label>Kategorie:</label>
+    <select id="sina-kat">
+      <option>Datenbank System</option>
+      <option>Programmierung</option>
+      <option>Mathematik</option>
+      <option>IT-Sicherheit</option>
+      <option>Software Engineering</option>
+      <option>Intelligente Systeme</option>
+      <option>Statistik</option>
+    </select>
+    <br />
+    <button onclick="sinaCreate()">Kurs anlegen</button>
+    <hr />
 
-      <!-- Edit Course -->
-      <h3>Kurs bearbeiten</h3>
-      <label>Kurs:</label>
-      <select id="sina-edit-course"></select>
-      <br/>
-      <label>Neuer Titel:</label>
-      <input id="sina-edit-titel" type="text" placeholder="Neuer Titel"/>
-      <br/>
-      <label>Kategorie:</label>
-      <select id="sina-edit-kat">
-        <option>Datenbank System</option>
-        <option>Programmierung</option>
-        <option>Mathematik</option>
-        <option>IT-Sicherheit</option>
-        <option>Software Engineering</option>
-        <option>Intelligente Systeme</option>
-        <option>Statistik</option>
-      </select>
-      <br/>
-      <button onclick="sinaEdit()">Kurs bearbeiten</button>
-      <hr/>
+    <!-- Edit Course -->
+    <h3>Kurs bearbeiten</h3>
+    <label>Kurs:</label>
+    <select id="sina-edit-course"></select>
+    <br />
+    <label>Neuer Titel:</label>
+    <input id="sina-edit-titel" type="text" placeholder="Neuer Titel" />
+    <br />
+    <label>Kategorie:</label>
+    <select id="sina-edit-kat">
+      <option>Datenbank System</option>
+      <option>Programmierung</option>
+      <option>Mathematik</option>
+      <option>IT-Sicherheit</option>
+      <option>Software Engineering</option>
+      <option>Intelligente Systeme</option>
+      <option>Statistik</option>
+    </select>
+    <br />
+    <button onclick="sinaEdit()">Kurs bearbeiten</button>
+    <hr />
 
-      <!-- Report -->
-      <h3>Report 3 – Courses per Teacher</h3>
-      <button onclick="sinaReport()">Run Report</button>
-      <div id="sina-report"></div>
+    <!-- Report -->
+    <h3>Report 3 – Courses per Teacher</h3>
+    <button onclick="sinaReport()">Run Report</button>
+    <div id="sina-report"></div>
 
-    </div>      
+  </div>
 
   <!-- ── MURAD + DMYTRO ── Generate Data + Migrate ── -->
   <div>
@@ -119,8 +177,139 @@
 
   <script>
     // Murad's functions
+
+    let muradDb = 'sql';
+
+    function muradMode(m) {
+      muradDb = m;
+      loadMuradData();
+    }
+
+    async function loadMuradData() {
+      const base = muradDb === 'sql' ? '/api/sql' : '/api/mongo';
+
+      const data = await fetch(base + '/enrol-data').then(r => r.json());
+
+      document.getElementById('murad-student').innerHTML =
+        data.students.map(s =>
+          `<option value="${s.StudentenID || s.userID}">
+          ${s.Name || s.name}
+        </option>`
+        ).join('');
+
+      document.getElementById('murad-course').innerHTML =
+        data.courses.map(c =>
+          `<option value="${c.KursID || c.kursID}">
+          ${c.Titel || c.titel}
+        </option>`
+        ).join('');
+    }
+
+    async function muradEnrol() {
+      const base = muradDb === 'sql' ? '/api/sql' : '/api/mongo';
+
+      const response = await fetch(base + '/enrol', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentenID: document.getElementById('murad-student').value,
+          kursID: document.getElementById('murad-course').value
+        })
+      });
+
+      const data = await response.json();
+
+      document.getElementById('murad-result').innerText =
+        data.message || data.error || 'Done';
+    }
+
+    async function muradReport() {
+      const base = muradDb === 'sql' ? '/api/sql' : '/api/mongo';
+
+      const rows = await fetch(base + '/report1').then(r => r.json());
+      const el = document.getElementById('murad-report');
+
+      if (!rows.length) {
+        el.innerHTML = 'No results.';
+        return;
+      }
+
+      const cols = Object.keys(rows[0]);
+
+      el.innerHTML = `<table border="1" cellpadding="8">
+      <tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>
+      ${rows.map(r =>
+        `<tr>${cols.map(c => `<td>${r[c]}</td>`).join('')}</tr>`
+      ).join('')}
+    </table>`;
+    }
+
+    loadMuradData();
+
     // Dmytro's functions
-    
+    let dmytroDb = 'sql';
+
+    function dmytroMode(m) {
+      dmytroDb = m;
+      loadDmytroCourses();
+    }
+
+    async function loadDmytroCourses() {
+      const base = dmytroDb === 'sql' ? '/api/sql' : '/api/mongo';
+
+      const courses = await fetch(base + '/lesson-courses').then(r => r.json());
+
+      document.getElementById('dmytro-course').innerHTML =
+        courses.map(c =>
+          `<option value="${c.KursID || c.kursID}">
+          ${c.Titel || c.titel}
+        </option>`
+        ).join('');
+    }
+
+    async function dmytroAddLesson() {
+      const base = dmytroDb === 'sql' ? '/api/sql' : '/api/mongo';
+
+      const response = await fetch(base + '/add-lesson', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kursID: document.getElementById('dmytro-course').value,
+          lektionNummer: document.getElementById('dmytro-lesson-number').value,
+          lektionTitel: document.getElementById('dmytro-lesson-title').value,
+          dateiname: document.getElementById('dmytro-file-name').value,
+          dateityp: document.getElementById('dmytro-file-type').value,
+          dateigroesse: document.getElementById('dmytro-file-size').value
+        })
+      });
+
+      const data = await response.json();
+      document.getElementById('dmytro-result').innerText =
+        data.message || data.error || 'Done';
+    }
+
+    async function dmytroReport() {
+      const base = dmytroDb === 'sql' ? '/api/sql' : '/api/mongo';
+
+      const rows = await fetch(base + '/report2').then(r => r.json());
+      const el = document.getElementById('dmytro-report');
+
+      if (!rows.length) {
+        el.innerHTML = 'No results.';
+        return;
+      }
+
+      const cols = Object.keys(rows[0]);
+
+      el.innerHTML = `<table border="1" cellpadding="8">
+      <tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>
+      ${rows.map(r =>
+        `<tr>${cols.map(c => `<td>${r[c]}</td>`).join('')}</tr>`
+      ).join('')}
+    </table>`;
+    }
+
+    loadDmytroCourses();
     // ── SINA ──────────────────────────────────────────────
     let sinaDb = 'sql';
 
@@ -133,7 +322,7 @@
       const base = sinaDb === 'sql' ? '/api/sql' : '/api/mongo';
 
       const teachers = await fetch(base + '/teachers').then(r => r.json());
-      const courses  = await fetch(base + '/courses').then(r => r.json());
+      const courses = await fetch(base + '/courses').then(r => r.json());
 
       document.getElementById('sina-teacher').innerHTML =
         teachers.map(t => `<option value="${t.LehrerID || t.userID}">${t.Name || t.name}</option>`).join('');
@@ -145,12 +334,12 @@
     async function sinaCreate() {
       const base = sinaDb === 'sql' ? '/api/sql' : '/api/mongo';
       const r = await fetch(base + '/create-course', {
-        method : 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body   : JSON.stringify({
-          titel    : document.getElementById('sina-titel').value,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          titel: document.getElementById('sina-titel').value,
           kategorie: document.getElementById('sina-kat').value,
-          lehrerID : document.getElementById('sina-teacher').value,
+          lehrerID: document.getElementById('sina-teacher').value,
         })
       });
       const d = await r.json();
@@ -161,11 +350,11 @@
     async function sinaEdit() {
       const base = sinaDb === 'sql' ? '/api/sql' : '/api/mongo';
       const r = await fetch(base + '/edit-course', {
-        method : 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body   : JSON.stringify({
-          kursID   : document.getElementById('sina-edit-course').value,
-          titel    : document.getElementById('sina-edit-titel').value,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kursID: document.getElementById('sina-edit-course').value,
+          titel: document.getElementById('sina-edit-titel').value,
           kategorie: document.getElementById('sina-edit-kat').value,
         })
       });
@@ -177,7 +366,7 @@
     async function sinaReport() {
       const base = sinaDb === 'sql' ? '/api/sql' : '/api/mongo';
       const rows = await fetch(base + '/report3').then(r => r.json());
-      const el   = document.getElementById('sina-report');
+      const el = document.getElementById('sina-report');
 
       if (!rows.length) { el.innerHTML = 'No results.'; return; }
 

@@ -217,9 +217,6 @@ def generate():
 # ══════════════════════════════════════════════════════════════════════
 # MURAD + DMYTRO – migrate SQL → MongoDB
 # ══════════════════════════════════════════════════════════════════════
-# @app.route('/api/migrate', methods=['POST'])
-# def migrate():
-#     pass  # Murad + Dmytro write here
 @app.route('/api/migrate', methods=['POST'])
 def migrate():
     try:
@@ -228,7 +225,7 @@ def migrate():
         mongo = get_mongo()
 
         # Clear MongoDB first
-        mongo["benutzer"].delete_many({})
+        mongo["users"].delete_many({})
         mongo["kurse"].delete_many({})
 
         # Benutzer + Rollen
@@ -248,7 +245,7 @@ def migrate():
             extra = {}
 
             if student:
-                role = "Student"
+                role = "student"
                 extra = {
                     "studentenID": student["StudentenID"],
                     "studienstatus": student["Studienstatus"],
@@ -256,21 +253,22 @@ def migrate():
                 }
 
             if lehrer:
-                role = "Lehrer"
+                role = "teacher"
                 extra = {
                     "lehrerID": lehrer["LehrerID"],
                     "fachgebiet": lehrer["Fachgebiet"],
                     "qualifikation": lehrer["Qualifikation"]
                 }
 
-            mongo["benutzer"].insert_one({
+            mongo["users"].insert_one({
                 "userID": user["UserID"],
                 "name": user["Name"],
                 "alter": user["Alter"],
                 "email": user["EMail"],
                 "passwort": user["Passwort"],
-                "rolle": role,
-                "details": extra
+                "role": role,
+                "details": extra,
+                "managedCourses": []
             })
 
         # Kurse mit Lektionen, Ressourcen, Anmeldungen, Voraussetzungen, Lehrer
@@ -334,6 +332,16 @@ def migrate():
                 ]
             })
 
+        # Fill managedCourses for teacher users
+        all_courses = list(mongo["kurse"].find({}))
+
+        for course in all_courses:
+            for teacher_id in course.get("verwaltetVon", []):
+                mongo["users"].update_one(
+                    {"userID": teacher_id, "role": "teacher"},
+                    {"$addToSet": {"managedCourses": course["_id"]}}
+                )
+
         cursor.close()
         sql.close()
 
@@ -348,50 +356,348 @@ def migrate():
             "message": str(e)
         }), 500
 
+
 # ══════════════════════════════════════════════════════════════════════
 # MURAD – UC1 Kursanmeldung
 # ══════════════════════════════════════════════════════════════════════
 
-# SQL
+# Helper for dropdowns
+@app.route('/api/sql/enrol-data')
+def enrol_data():
+    db = get_sql()
+    cursor = db.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT s.StudentenID, b.Name
+        FROM Student s
+        JOIN Benutzer b ON s.StudentenID = b.UserID
+        ORDER BY b.Name
+    """)
+    students = cursor.fetchall()
+
+    cursor.execute("SELECT KursID, Titel FROM Kurs ORDER BY Titel")
+    courses = cursor.fetchall()
+
+    cursor.close()
+    db.close()
+
+    return jsonify({
+        "students": students,
+        "courses": courses
+    })
+
+
 @app.route('/api/sql/enrol', methods=['POST'])
 def enrol():
-    pass  # Murad writes here
+    data = request.get_json()
+
+    studentenID = int(data['studentenID'])
+    kursID = int(data['kursID'])
+
+    db = get_sql()
+    cursor = db.cursor()
+
+    cursor.execute(
+        "SELECT * FROM meldetsichan WHERE StudentenID = %s AND KursID = %s",
+        (studentenID, kursID)
+    )
+
+    if cursor.fetchone():
+        cursor.close()
+        db.close()
+        return jsonify({
+            "success": False,
+            "message": "Student ist bereits für diesen Kurs angemeldet."
+        }), 400
+
+    cursor.execute(
+        "INSERT INTO meldetsichan (StudentenID, KursID) VALUES (%s, %s)",
+        (studentenID, kursID)
+    )
+
+    db.commit()
+    cursor.close()
+    db.close()
+
+    return jsonify({
+        "success": True,
+        "message": "Student wurde erfolgreich angemeldet."
+    })
+
 
 @app.route('/api/sql/report1')
 def report1():
-    pass  # Murad writes here
+    db = get_sql()
+    cursor = db.cursor(dictionary=True)
 
-# MongoDB
+    cursor.execute("""
+        SELECT
+            k.KursID,
+            k.Titel,
+            COUNT(m.StudentenID) AS Anzahl_Studenten
+        FROM Kurs k
+        LEFT JOIN meldetsichan m ON k.KursID = m.KursID
+        GROUP BY k.KursID, k.Titel
+        ORDER BY k.Titel
+    """)
+
+    result = cursor.fetchall()
+    cursor.close()
+    db.close()
+
+    return jsonify(result)
+
+
+# MongoDB helper for Murad dropdowns
+@app.route('/api/mongo/enrol-data')
+def mongo_enrol_data():
+    db = get_mongo()
+
+    students = list(db.users.find(
+        {"role": "student"},
+        {"_id": 0, "userID": 1, "name": 1}
+    ))
+
+    courses = list(db.kurse.find(
+        {},
+        {"_id": 0, "kursID": 1, "titel": 1}
+    ))
+
+    return jsonify({
+        "students": students,
+        "courses": courses
+    })
+
+
 @app.route('/api/mongo/enrol', methods=['POST'])
 def mongo_enrol():
-    pass  # Murad writes here
+    data = request.get_json()
+
+    studentenID = int(data['studentenID'])
+    kursID = int(data['kursID'])
+
+    db = get_mongo()
+
+    course = db.kurse.find_one({"kursID": kursID})
+
+    if not course:
+        return jsonify({
+            "success": False,
+            "message": "Kurs wurde nicht gefunden."
+        }), 404
+
+    if studentenID in course.get("angemeldeteStudenten", []):
+        return jsonify({
+            "success": False,
+            "message": "Student ist bereits für diesen Kurs angemeldet."
+        }), 400
+
+    db.kurse.update_one(
+        {"kursID": kursID},
+        {"$addToSet": {"angemeldeteStudenten": studentenID}}
+    )
+
+    return jsonify({
+        "success": True,
+        "message": "MongoDB: Student wurde erfolgreich angemeldet."
+    })
+
 
 @app.route('/api/mongo/report1')
 def mongo_report1():
-    pass  # Murad writes here
+    db = get_mongo()
+
+    result = list(db.kurse.aggregate([
+        {
+            "$project": {
+                "_id": 0,
+                "KursID": "$kursID",
+                "Titel": "$titel",
+                "Anzahl_Studenten": {
+                    "$size": {
+                        "$ifNull": ["$angemeldeteStudenten", []]
+                    }
+                }
+            }
+        },
+        {"$sort": {"Titel": 1}}
+    ]))
+
+    return jsonify(result)
 
 
 # ══════════════════════════════════════════════════════════════════════
 # DMYTRO – UC2 Lektion hinzufügen
 # ══════════════════════════════════════════════════════════════════════
+@app.route('/api/sql/lesson-courses')
+def lesson_courses():
+    db = get_sql()
+    cursor = db.cursor(dictionary=True)
+    cursor.execute("SELECT KursID, Titel, Kategorie FROM Kurs ORDER BY Titel")
+    result = cursor.fetchall()
+    cursor.close()
+    db.close()
+    return jsonify(result)
 
-# SQL
+
+# SQL: DMYTRO – add lesson with resource
 @app.route('/api/sql/add-lesson', methods=['POST'])
 def add_lesson():
-    pass  # Dmytro writes here
+    data = request.get_json()
 
+    kursID = int(data['kursID'])
+    lektionNummer = int(data['lektionNummer'])
+    lektionTitel = data['lektionTitel']
+    dateiname = data['dateiname']
+    dateityp = data['dateityp']
+    dateigroesse = int(data['dateigroesse'])
+
+    db = get_sql()
+    cursor = db.cursor()
+
+    cursor.execute(
+        "INSERT INTO Lektion (LektionNummer, Titel, KursID) VALUES (%s, %s, %s)",
+        (lektionNummer, lektionTitel, kursID)
+    )
+
+    cursor.execute("SELECT COALESCE(MAX(RessourcenID), 400) + 1 FROM Ressource")
+    next_resource_id = cursor.fetchone()[0]
+
+    cursor.execute(
+        """
+        INSERT INTO Ressource
+        (RessourcenID, Dateiname, Dateityp, Uploaddatum, Dateigroesse, LektionNummer, KursID)
+        VALUES (%s, %s, %s, CURDATE(), %s, %s, %s)
+        """,
+        (next_resource_id, dateiname, dateityp, dateigroesse, lektionNummer, kursID)
+    )
+
+    db.commit()
+    cursor.close()
+    db.close()
+
+    return jsonify({
+        "success": True,
+        "message": "Lektion mit Ressource wurde hinzugefügt.",
+        "ressourcenID": next_resource_id
+    })
+
+
+# SQL: DMYTRO – report total resources per course
 @app.route('/api/sql/report2')
 def report2():
-    pass  # Dmytro writes here
+    db = get_sql()
+    cursor = db.cursor(dictionary=True)
 
-# MongoDB
+    cursor.execute(
+        """
+        SELECT
+            k.KursID,
+            k.Titel,
+            COUNT(r.RessourcenID) AS Anzahl_Ressourcen
+        FROM Kurs k
+        LEFT JOIN Lektion l ON k.KursID = l.KursID
+        LEFT JOIN Ressource r
+            ON l.KursID = r.KursID
+           AND l.LektionNummer = r.LektionNummer
+        GROUP BY k.KursID, k.Titel
+        ORDER BY k.Titel
+        """
+    )
+
+    result = cursor.fetchall()
+    cursor.close()
+    db.close()
+    return jsonify(result)
+
+
+# MongoDB helper: courses for Dmytro dropdown
+@app.route('/api/mongo/lesson-courses')
+def mongo_lesson_courses():
+    db = get_mongo()
+    result = list(db.kurse.find(
+        {},
+        {"_id": 0, "kursID": 1, "titel": 1, "kategorie": 1}
+    ))
+    return jsonify(result)
+
+
+# MongoDB: DMYTRO – add lesson with resource
 @app.route('/api/mongo/add-lesson', methods=['POST'])
 def mongo_add_lesson():
-    pass  # Dmytro writes here
+    data = request.get_json()
 
+    kursID = int(data['kursID'])
+    lektionNummer = int(data['lektionNummer'])
+    lektionTitel = data['lektionTitel']
+    dateiname = data['dateiname']
+    dateityp = data['dateityp']
+    dateigroesse = int(data['dateigroesse'])
+
+    db = get_mongo()
+
+    last_resource = list(db.kurse.aggregate([
+        {"$unwind": "$lektionen"},
+        {"$unwind": "$lektionen.ressourcen"},
+        {"$sort": {"lektionen.ressourcen.ressourcenID": -1}},
+        {"$limit": 1},
+        {"$project": {"_id": 0, "ressourcenID": "$lektionen.ressourcen.ressourcenID"}}
+    ]))
+
+    next_resource_id = last_resource[0]["ressourcenID"] + 1 if last_resource else 401
+
+    new_lesson = {
+        "lektionNummer": lektionNummer,
+        "titel": lektionTitel,
+        "ressourcen": [
+            {
+                "ressourcenID": next_resource_id,
+                "dateiname": dateiname,
+                "dateityp": dateityp,
+                "uploaddatum": "2026-03-10",
+                "dateigroesse": dateigroesse
+            }
+        ]
+    }
+
+    db.kurse.update_one(
+        {"kursID": kursID},
+        {"$push": {"lektionen": new_lesson}}
+    )
+
+    return jsonify({
+        "success": True,
+        "message": "MongoDB: Lektion mit Ressource wurde hinzugefügt.",
+        "ressourcenID": next_resource_id
+    })
+
+
+# MongoDB: DMYTRO – report total resources per course
 @app.route('/api/mongo/report2')
 def mongo_report2():
-    pass  # Dmytro writes here
+    db = get_mongo()
+
+    result = list(db.kurse.aggregate([
+        {
+            "$project": {
+                "_id": 0,
+                "KursID": "$kursID",
+                "Titel": "$titel",
+                "Anzahl_Ressourcen": {
+                    "$sum": {
+                        "$map": {
+                            "input": "$lektionen",
+                            "as": "l",
+                            "in": {"$size": "$$l.ressourcen"}
+                        }
+                    }
+                }
+            }
+        },
+        {"$sort": {"Titel": 1}}
+    ]))
+
+    return jsonify(result)
 
 
 # ══════════════════════════════════════════════════════════════════════
