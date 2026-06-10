@@ -145,15 +145,40 @@
     <p id="generate-result"></p>
 
     <script>
-      function generateData() {
-        fetch('/api/generate', { method: 'POST' })
-          .then(response => response.json())
-          .then(data => {
-            document.getElementById('generate-result').innerText = data.message;
-          })
-          .catch(error => {
-            document.getElementById('generate-result').innerText = 'Error: ' + error;
-          });
+      async function generateData() {
+        const resultElement = document.getElementById('generate-result');
+
+        if (!confirm("Existing data will be deleted and replaced. Continue?")) {
+          return;
+        }
+
+        try {
+          const response = await fetch('/api/generate', { method: 'POST' });
+          const data = await response.json();
+
+          if (data.success) {
+            resultElement.innerText =
+              data.message +
+              " Students: " + data.statistics.students +
+              ", Teachers: " + data.statistics.teachers +
+              ", Courses: " + data.statistics.courses +
+              ", Lessons: " + data.statistics.lessons +
+              ", Resources: " + data.statistics.resources;
+
+            resultElement.style.color = "green";
+
+            loadMuradData();
+            loadDmytroCourses();
+            loadSinaDropdowns();
+          } else {
+            resultElement.innerText = data.message;
+            resultElement.style.color = "red";
+          }
+
+        } catch (error) {
+          resultElement.innerText = 'Error: ' + error;
+          resultElement.style.color = "red";
+        }
       }
     </script>
     <!-- <button>Migrate to MongoDB</button> -->

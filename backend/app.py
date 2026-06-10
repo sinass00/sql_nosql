@@ -2,6 +2,8 @@ from flask import Flask, jsonify, request, send_from_directory
 import mysql.connector
 from pymongo import MongoClient
 import os
+import random
+from datetime import date, timedelta
 
 app = Flask(__name__, static_folder='../frontend', static_url_path='')
 
@@ -20,6 +22,67 @@ def get_mongo():
         'mongodb://mongouser:mongopass@mongodb:27017/lernplattform?authSource=admin'))
     return client['lernplattform']
 
+
+first_names = [
+    "Dmytro", "Murad", "Sina", "Lisa", "Paul", "Nina",
+    "Anna", "Max", "Laura", "Tom", "Julia", "David",
+    "Mariam", "Omar", "Sofia", "Leon"
+]
+
+last_names = [
+    "Kostariev", "Huber", "Steiner", "Weiss", "Mayer",
+    "Schmidt", "Bauer", "Fischer", "Wagner", "Novak"
+]
+
+course_titles = [
+    "Programming 1",
+    "Programming 2",
+    "Datenbank System",
+    "Software Engineering",
+    "Modelling",
+    "Information Security",
+    "Statistics",
+    "Artificial Intelligence",
+    "Web Development",
+    "Data Management"
+]
+
+categories = [
+    "Programmierung",
+    "Datenbanken",
+    "Software Engineering",
+    "Mathematik",
+    "IT-Sicherheit",
+    "Intelligente Systeme"
+]
+
+lesson_titles = [
+    "Introduction",
+    "Basic Concepts",
+    "Advanced Topics",
+    "Exercises",
+    "Exam Preparation",
+    "Project Work",
+    "Practical Examples"
+]
+
+file_types = ["pdf", "png", "docx", "pptx", "csv"]
+
+
+def random_name():
+    return random.choice(first_names) + " " + random.choice(last_names)
+
+
+def random_email(name, role, user_id):
+    clean = name.lower().replace(" ", ".")
+    return f"{clean}{user_id}@{role}.univie.ac.at"
+
+
+def random_date(start_year=2025, end_year=2026):
+    start = date(start_year, 1, 1)
+    end = date(end_year, 12, 31)
+    delta = (end - start).days
+    return start + timedelta(days=random.randint(0, delta))
 
 # ══════════════════════════════════════════════════════════════════════
 # MURAD + DMYTRO – generate random data
@@ -44,137 +107,218 @@ def generate():
             "Kurs",
             "Benutzer"
         ]
+
         for table in tables:
             cursor.execute(f"DELETE FROM {table};")
+
         cursor.execute("SET FOREIGN_KEY_CHECKS = 1;")
 
-        # Benutzer: Students
-        students_users = [
-            (101, "Dmytro Kostariev", 22, "dmytro.kostariev@student.univie.ac.at", "pass101"),
-            (102, "Murad Alhajmurad", 23, "murad.alhajmurad@student.univie.ac.at", "pass102"),
-            (103, "Seyedsina Shariatzadeh", 24, "seyedsina.shariatzadeh@student.univie.ac.at", "pass103"),
-            (104, "Lisa Huber", 21, "lisa.huber@student.univie.ac.at", "pass104"),
-            (105, "Paul Steiner", 22, "paul.steiner@student.univie.ac.at", "pass105"),
-            (106, "Nina Weiss", 23, "nina.weiss@student.univie.ac.at", "pass106")
-        ]
+        # -----------------------------
+        # 1. Generate Benutzer
+        # -----------------------------
+        student_ids = list(range(101, 121))   # 20 students
+        teacher_ids = list(range(501, 506))   # 5 teachers
 
-        # Benutzer: Teachers
-        teacher_users = [
-            (501, "Sina", 25, "sina@mail.com", "1234"),
-            (502, "Paul", 34, "paul@mail.com", "12345")
-        ]
+        users = []
+
+        for sid in student_ids:
+            name = random_name()
+            age = random.randint(18, 35)
+            email = random_email(name, "student", sid)
+            password = f"pass{sid}"
+
+            users.append((sid, name, age, email, password))
+
+        for tid in teacher_ids:
+            name = random_name()
+            age = random.randint(25, 60)
+            email = random_email(name, "teacher", tid)
+            password = f"pass{tid}"
+
+            users.append((tid, name, age, email, password))
 
         cursor.executemany(
-            "INSERT INTO Benutzer (UserID, Name, `Alter`, EMail, Passwort) VALUES (%s, %s, %s, %s, %s)",
-            students_users + teacher_users
+            """
+            INSERT INTO Benutzer
+            (UserID, Name, `Alter`, EMail, Passwort)
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            users
         )
 
-        # Student
-        students = [
-            (101, "aktiv", "2026-03-01"),
-            (102, "aktiv", "2026-03-02"),
-            (103, "aktiv", "2026-03-03"),
-            (104, "aktiv", "2026-03-04"),
-            (105, "aktiv", "2026-03-05"),
-            (106, "aktiv", "2026-03-06")
-        ]
+        # -----------------------------
+        # 2. Generate Student
+        # -----------------------------
+        students = []
+
+        for sid in student_ids:
+            status = random.choice(["aktiv", "pausiert", "abgeschlossen"])
+            einschreibedatum = random_date(2024, 2026)
+            students.append((sid, status, einschreibedatum))
 
         cursor.executemany(
-            "INSERT INTO Student (StudentenID, Studienstatus, Einschreibedatum) VALUES (%s, %s, %s)",
+            """
+            INSERT INTO Student
+            (StudentenID, Studienstatus, Einschreibedatum)
+            VALUES (%s, %s, %s)
+            """,
             students
         )
 
-        # Lehrer
-        teachers = [
-            (501, "Informatik", "PhD"),
-            (502, "Mathe", "Master")
-        ]
+        # -----------------------------
+        # 3. Generate Lehrer
+        # -----------------------------
+        teachers = []
+
+        for tid in teacher_ids:
+            fachgebiet = random.choice(categories)
+            qualifikation = random.choice(["Bachelor", "Master", "PhD", "Professor"])
+            teachers.append((tid, fachgebiet, qualifikation))
 
         cursor.executemany(
-            "INSERT INTO Lehrer (LehrerID, Fachgebiet, Qualifikation) VALUES (%s, %s, %s)",
+            """
+            INSERT INTO Lehrer
+            (LehrerID, Fachgebiet, Qualifikation)
+            VALUES (%s, %s, %s)
+            """,
             teachers
         )
 
-        # Kurs
-        courses = [
-            (201, "Programming 2", "Programmierung"),
-            (202, "Database Systems", "Datenbanken"),
-            (203, "Modelling", "Modellierung"),
-            (204, "Foundations of Intelligent Systems", "Intelligente Systeme"),
-            (205, "Software Engineering 1", "Software Engineering"),
-            (206, "Mathematik 1", "Mathematik"),
+        # -----------------------------
+        # 4. Generate Kurse
+        # -----------------------------
+        course_ids = list(range(201, 216))  # 15 courses
+        courses = []
 
-            (301, "Programming 2", "Programmierung"),
-            (302, "Database Systems", "Datenbanken"),
-            (303, "Foundations of Intelligent Systems", "Intelligente Systeme"),
-            (304, "Software Engineering 1", "Software Engineering"),
-            (305, "Information Security Management", "IT-Sicherheit"),
-            (306, "Statistics 1", "Statistik"),
+        for index, cid in enumerate(course_ids):
+            title = random.choice(course_titles) + " " + str(random.randint(1, 3))
 
-            (601, "SQL Basic", "Datenbank System"),
-            (602, "C++ Advanced", "Programmierung"),
-            (603, "SQL Advanced", "Datenbank System")
-        ]
+            if index < 3:
+                category = "Datenbank System"
+            else:
+                category = random.choice(categories)
+
+            courses.append((cid, title, category))
 
         cursor.executemany(
-            "INSERT INTO Kurs (KursID, Titel, Kategorie) VALUES (%s, %s, %s)",
+            """
+            INSERT INTO Kurs
+            (KursID, Titel, Kategorie)
+            VALUES (%s, %s, %s)
+            """,
             courses
         )
 
-        # Kursanmeldungen
-        registrations = [
-            (101, 201),
-            (102, 202),
-            (103, 203),
-            (104, 204),
-            (105, 205),
-            (106, 206)
-        ]
+        # -----------------------------
+        # 5. Generate Kursanmeldungen
+        # -----------------------------
+        registrations = set()
+
+        for sid in student_ids:
+            number_of_courses = random.randint(1, 5)
+            selected_courses = random.sample(course_ids, number_of_courses)
+
+            for cid in selected_courses:
+                registrations.add((sid, cid))
 
         cursor.executemany(
-            "INSERT INTO meldetsichan (StudentenID, KursID) VALUES (%s, %s)",
-            registrations
+            """
+            INSERT INTO meldetsichan
+            (StudentenID, KursID)
+            VALUES (%s, %s)
+            """,
+            list(registrations)
         )
 
-        # Voraussetzungen
-        prerequisites = [
-            (202, 201),
-            (203, 202),
-            (204, 202),
-            (205, 203),
-            (206, 201),
-            (206, 202)
-        ]
+        # -----------------------------
+        # 6. Generate Lehrer verwaltet Kurs
+        # -----------------------------
+        managed_courses = []
+
+        for cid in course_ids:
+            teacher_id = random.choice(teacher_ids)
+            managed_courses.append((teacher_id, cid))
 
         cursor.executemany(
-            "INSERT INTO setztvoraus (KursID, VoraussetzungKursID) VALUES (%s, %s)",
-            prerequisites
+            """
+            INSERT INTO verwaltet
+            (LehrerID, KursID)
+            VALUES (%s, %s)
+            """,
+            managed_courses
         )
 
-        # Lektionen
-        lessons = [
-            (1, "Control Structures and Methods", 301),
-            (1, "Entity-Relationship Modelling", 302),
-            (1, "Knowledge Representation", 303),
-            (1, "Requirements Engineering", 304),
-            (1, "Risk Management and Security Policies", 305),
-            (1, "Probability and Descriptive Statistics", 306)
-        ]
+        # -----------------------------
+        # 7. Generate Voraussetzungen
+        # -----------------------------
+        prerequisites = set()
+
+        for cid in course_ids:
+            possible_prereqs = [x for x in course_ids if x != cid]
+
+            if random.choice([True, False]):
+                prereq = random.choice(possible_prereqs)
+                prerequisites.add((cid, prereq))
+
+        if prerequisites:
+            cursor.executemany(
+                """
+                INSERT INTO setztvoraus
+                (KursID, VoraussetzungKursID)
+                VALUES (%s, %s)
+                """,
+                list(prerequisites)
+            )
+
+        # -----------------------------
+        # 8. Generate Lektionen
+        # -----------------------------
+        lessons = []
+
+        for cid in course_ids:
+            number_of_lessons = random.randint(1, 4)
+
+            for lesson_number in range(1, number_of_lessons + 1):
+                title = random.choice(lesson_titles)
+                lessons.append((lesson_number, title, cid))
 
         cursor.executemany(
-            "INSERT INTO Lektion (LektionNummer, Titel, KursID) VALUES (%s, %s, %s)",
+            """
+            INSERT INTO Lektion
+            (LektionNummer, Titel, KursID)
+            VALUES (%s, %s, %s)
+            """,
             lessons
         )
 
-        # Ressourcen
-        resources = [
-            (401, "control_structures_slides.pdf", "pdf", "2026-03-01", 1200, 1, 301),
-            (402, "er_model_diagram.png", "png", "2026-03-02", 980, 1, 302),
-            (403, "knowledge_representation_handout.pdf", "pdf", "2026-03-03", 1100, 1, 303),
-            (404, "requirements_checklist.docx", "docx", "2026-03-04", 760, 1, 304),
-            (405, "security_policies_overview.pptx", "pptx", "2026-03-05", 1500, 1, 305),
-            (406, "statistics_dataset.csv", "csv", "2026-03-06", 530, 1, 306)
-        ]
+        # -----------------------------
+        # 9. Generate Ressourcen
+        # -----------------------------
+        resources = []
+        resource_id = 401
+
+        for lesson_number, lesson_title, cid in lessons:
+            number_of_resources = random.randint(1, 3)
+
+            for _ in range(number_of_resources):
+                file_type = random.choice(file_types)
+                filename = f"{lesson_title.lower().replace(' ', '_')}_{resource_id}.{file_type}"
+                upload_date = random_date(2025, 2026)
+                file_size = random.randint(100, 5000)
+
+                resources.append(
+                    (
+                        resource_id,
+                        filename,
+                        file_type,
+                        upload_date,
+                        file_size,
+                        lesson_number,
+                        cid
+                    )
+                )
+
+                resource_id += 1
 
         cursor.executemany(
             """
@@ -185,26 +329,21 @@ def generate():
             resources
         )
 
-        # Lehrer verwaltet Kurs
-        managed_courses = [
-            (501, 601),
-            (501, 602),
-            (502, 602),
-            (501, 603)
-        ]
-
-        cursor.executemany(
-            "INSERT INTO verwaltet (LehrerID, KursID) VALUES (%s, %s)",
-            managed_courses
-        )
-
         conn.commit()
         cursor.close()
         conn.close()
 
         return jsonify({
             "success": True,
-            "message": "Random test data generated successfully."
+            "message": "Randomisierte Testdaten wurden erfolgreich generiert.",
+            "statistics": {
+                "students": len(student_ids),
+                "teachers": len(teacher_ids),
+                "courses": len(course_ids),
+                "registrations": len(registrations),
+                "lessons": len(lessons),
+                "resources": len(resources)
+            }
         })
 
     except Exception as e:
