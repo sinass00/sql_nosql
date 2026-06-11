@@ -226,11 +226,12 @@
         ).join('');
 
       document.getElementById('murad-course').innerHTML =
-        data.courses.map(c =>
-          `<option value="${c.KursID || c.kursID}">
-          ${c.Titel || c.titel}
-        </option>`
-        ).join('');
+        data.courses.map(c => {
+          const id = c.KursID ?? c.kursID;
+          const title = c.Titel ?? c.titel ?? `Kurs ${id}`;
+
+          return `<option value="${id}">${title}</option>`;
+        }).join('');
     }
 
     async function muradEnrol() {
@@ -288,11 +289,12 @@
       const courses = await fetch(base + '/lesson-courses').then(r => r.json());
 
       document.getElementById('dmytro-course').innerHTML =
-        courses.map(c =>
-          `<option value="${c.KursID || c.kursID}">
-          ${c.Titel || c.titel}
-        </option>`
-        ).join('');
+        courses.map(c => {
+          const id = c.KursID ?? c.kursID;
+          const title = c.Titel ?? c.titel ?? `Kurs ${id}`;
+
+          return `<option value="${id}">${title}</option>`;
+        }).join('');
     }
 
     async function dmytroAddLesson() {
