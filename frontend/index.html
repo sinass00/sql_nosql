@@ -77,14 +77,15 @@
     <button onclick="dmytroReport()">Run Report</button>
     <div id="dmytro-report"></div>
   </div>
-
+  <hr />
   <!-- ── SINA ── UC3 Kurs verwalten ───────────────── -->
   <div id="sina-section">
 
     <!-- Mode Switch -->
+    <h2>Kursverwaltung</h2>
     <button onclick="sinaMode('sql')">SQL</button>
     <button onclick="sinaMode('mongo')">MongoDB</button>
-    <hr />
+    <hr style="border:1px dashed gray;">
 
     <!-- Create Course -->
     <h3>Neuen Kurs anlegen</h3>
@@ -106,7 +107,6 @@
     </select>
     <br />
     <button onclick="sinaCreate()">Kurs anlegen</button>
-    <hr />
 
     <!-- Edit Course -->
     <h3>Kurs bearbeiten</h3>
@@ -128,7 +128,7 @@
     </select>
     <br />
     <button onclick="sinaEdit()">Kurs bearbeiten</button>
-    <hr />
+    <hr style="border:1px dashed gray;">
 
     <!-- Report -->
     <h3>Report 3 – Courses per Teacher</h3>
@@ -138,6 +138,8 @@
   </div>
 
   <!-- ── MURAD + DMYTRO ── Generate Data + Migrate ── -->
+  <hr />
+  <h2>Generate and Migrate Data</h2>
   <div>
     <!-- <button>Generate Data</button> -->
     <button onclick="generateData()">Generate Data</button>
@@ -182,6 +184,7 @@
       }
     </script>
     <!-- <button>Migrate to MongoDB</button> -->
+
     <button onclick="migrateData()">Migrate to MongoDB</button>
 
     <p id="migrate-result"></p>
