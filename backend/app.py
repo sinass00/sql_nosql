@@ -190,8 +190,14 @@ def generate():
         course_ids = list(range(201, 216))  # 15 courses
         courses = []
 
+        unique_titles = set()
+
         for index, cid in enumerate(course_ids):
-            title = random.choice(course_titles) + " " + str(random.randint(1, 3))
+            while True:
+                title = random.choice(course_titles) + " " + str(random.randint(1, 3))
+                if title not in unique_titles:
+                    unique_titles.add(title)
+                    break
 
             if index < 3:
                 category = "Datenbank System"
@@ -199,7 +205,6 @@ def generate():
                 category = random.choice(categories)
 
             courses.append((cid, title, category))
-
         cursor.executemany(
             """
             INSERT INTO Kurs
