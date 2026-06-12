@@ -4,8 +4,8 @@ services:
 
   mariadb:
     build:
-      context: .
-      dockerfile: db/Dockerfile
+      context: ./db
+      dockerfile: Dockerfile
     container_name: group12_mariadb
     restart: unless-stopped
     environment:
