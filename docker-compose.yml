@@ -3,7 +3,9 @@ version: "3.9"
 services:
 
   mariadb:
-    image: mariadb:11
+    build:
+      context: .
+      dockerfile: db/Dockerfile
     container_name: group12_mariadb
     restart: unless-stopped
     environment:
@@ -13,7 +15,6 @@ services:
       MYSQL_PASSWORD: apppass
     volumes:
       - mariadb_data:/var/lib/mysql
-      - ./db/init:/docker-entrypoint-initdb.d:ro
     networks:
       - app-net
     healthcheck:
