@@ -74,12 +74,13 @@ CREATE TABLE Ressource (
 );
 
 CREATE TABLE Zeugnis (
-    ZeugnisID      INT PRIMARY KEY,
-    Kursname       VARCHAR(150) NOT NULL,
+    ZeugnisID      INT          PRIMARY KEY,
     Abschlussdatum DATE         NOT NULL,
-    Note           DECIMAL(4,2),
+    Note           VARCHAR(5),
     StudentenID    INT          NOT NULL,
-    CONSTRAINT fk_Zeugnis_Student FOREIGN KEY (StudentenID) REFERENCES Student(StudentenID)
+    KursID         INT          NOT NULL,
+    CONSTRAINT fk_Zeugnis_Student FOREIGN KEY (StudentenID) REFERENCES Student(StudentenID),
+    CONSTRAINT fk_Zeugnis_Kurs    FOREIGN KEY (KursID)      REFERENCES Kurs(KursID)
 );
 
 CREATE TABLE setztvoraus (
