@@ -115,6 +115,17 @@ sql_nosql/
 
 ## Data model
 
+### ER diagram
+
+![ER diagram of the relational schema](docs/er-diagram.jpeg)
+
+Chen-notation entity-relationship model for the MariaDB schema in `db/init/01_schema.sql`.
+`Lehrer` and `Student` are both an `IS-A` specialization of `Benutzer`; `Kurs` relates to
+itself through `setzt voraus` (prerequisites) and to `Student` both directly (`meldet sich
+an`, enrollment) and indirectly via `Zeugnis` (completion record, `für` + `bekommen`).
+
+### Tables & collections
+
 Ten relational tables in MariaDB (`db/init/01_schema.sql`), mirrored in MongoDB as two
 denormalized collections after migration:
 
