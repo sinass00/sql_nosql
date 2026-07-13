@@ -1,215 +1,313 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
 
-<head>...</head>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lernplattform · Group 12</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
 
 <body>
-  <!-- Hidden until logged in -->
-  <div id="sina-main" style="display:none">
-    <!-- all your UC3 forms here -->
-  </div>
-  <!-- ── MURAD ── UC1 Kursanmeldung ──────────────── -->
-  <div id="murad-section">
-    <h2>Murad – Kursanmeldung</h2>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-icon">🎓</span>
+        <div>
+          <h1>Lernplattform</h1>
+          <p>ISE 2026S · Group 12 · SQL &amp; NoSQL Demo</p>
+        </div>
+      </div>
+      <nav class="topnav">
+        <a href="#data-section">Testdaten</a>
+        <a href="#murad-section">Kursanmeldung</a>
+        <a href="#dmytro-section">Lektionen</a>
+        <a href="#sina-section">Kursverwaltung</a>
+      </nav>
+    </div>
+  </header>
 
-    <button onclick="muradMode('sql')">SQL</button>
-    <button onclick="muradMode('mongo')">MongoDB</button>
-    <hr />
+  <main class="container">
+    <div class="hero">
+      <h2>Willkommen zurück 👋</h2>
+      <p>
+        Diese Plattform demonstriert dieselben Anwendungsfälle einmal auf einer
+        relationalen Datenbank (MariaDB) und einmal auf einer dokumentenbasierten
+        Datenbank (MongoDB) — wählen Sie pro Bereich den Modus, mit dem Sie arbeiten möchten.
+      </p>
+    </div>
 
-    <label>Student:</label>
-    <select id="murad-student"></select>
-    <br />
+    <!-- ── Testdaten &amp; Migration ─────────────────────────────────── -->
+    <section id="data-section" class="card">
+      <div class="card-header">
+        <div>
+          <h2>Testdaten &amp; Migration</h2>
+          <p class="muted">Erzeugt randomisierte Testdaten in MariaDB und migriert sie anschließend nach MongoDB.</p>
+        </div>
+      </div>
 
-    <label>Kurs:</label>
-    <select id="murad-course"></select>
-    <br />
+      <div class="toolbar">
+        <button class="btn btn-primary" onclick="generateData()">⚡ Generate Data</button>
+        <button class="btn btn-secondary" onclick="migrateData()">🔄 Migrate to MongoDB</button>
+      </div>
 
-    <button onclick="muradEnrol()">Anmelden</button>
+      <p id="generate-result" class="status-msg"></p>
+      <p id="migrate-result" class="status-msg"></p>
+    </section>
 
-    <p id="murad-result"></p>
+    <!-- ── MURAD — UC1 Kursanmeldung ──────────────────────────────────── -->
+    <section id="murad-section" class="card">
+      <div class="card-header">
+        <div>
+          <h2>Kursanmeldung <span class="badge">UC1 · Murad</span></h2>
+          <p class="muted">Studierende für einen Kurs anmelden.</p>
+        </div>
+        <div class="db-switch">
+          <button class="db-btn active" data-mode="sql" onclick="muradMode('sql', this)">SQL</button>
+          <button class="db-btn" data-mode="mongo" onclick="muradMode('mongo', this)">MongoDB</button>
+        </div>
+      </div>
 
-    <hr />
+      <div class="form-grid">
+        <div class="field">
+          <label for="murad-student">Student</label>
+          <select id="murad-student"></select>
+        </div>
+        <div class="field">
+          <label for="murad-course">Kurs</label>
+          <select id="murad-course"></select>
+        </div>
+      </div>
 
-    <h3>Report 1 – Anzahl Studenten pro Kurs</h3>
-    <button onclick="muradReport()">Run Report</button>
-    <div id="murad-report"></div>
-  </div>
+      <button class="btn btn-primary" onclick="muradEnrol()">Anmelden</button>
+      <p id="murad-result" class="status-msg"></p>
 
-  <!-- ── DMYTRO ── UC2 Lektion hinzufügen ─────────── -->
-  <div id="dmytro-section">
-    <h2>Dmytro – Lektion mit Ressource hinzufügen</h2>
+      <div class="report-block">
+        <h3>📊 Report 1 — Anzahl Studenten pro Kurs</h3>
+        <button class="btn btn-ghost" onclick="muradReport()">Run Report</button>
+        <div id="murad-report"></div>
+      </div>
+    </section>
 
-    <button onclick="dmytroMode('sql')">SQL</button>
-    <button onclick="dmytroMode('mongo')">MongoDB</button>
-    <hr />
+    <!-- ── DMYTRO — UC2 Lektion hinzufügen ────────────────────────────── -->
+    <section id="dmytro-section" class="card">
+      <div class="card-header">
+        <div>
+          <h2>Lektion hinzufügen <span class="badge">UC2 · Dmytro</span></h2>
+          <p class="muted">Neue Lektion samt Ressource zu einem Kurs hinzufügen.</p>
+        </div>
+        <div class="db-switch">
+          <button class="db-btn active" data-mode="sql" onclick="dmytroMode('sql', this)">SQL</button>
+          <button class="db-btn" data-mode="mongo" onclick="dmytroMode('mongo', this)">MongoDB</button>
+        </div>
+      </div>
 
-    <label>Kurs:</label>
-    <select id="dmytro-course"></select>
-    <br />
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="dmytro-course">Kurs</label>
+          <select id="dmytro-course"></select>
+        </div>
+        <div class="field">
+          <label for="dmytro-lesson-number">Lektion Nummer</label>
+          <input id="dmytro-lesson-number" type="number" value="2" />
+        </div>
+        <div class="field">
+          <label for="dmytro-lesson-title">Lektion Titel</label>
+          <input id="dmytro-lesson-title" type="text" value="Neue Lektion" />
+        </div>
+        <div class="field">
+          <label for="dmytro-file-name">Dateiname</label>
+          <input id="dmytro-file-name" type="text" value="new_resource.pdf" />
+        </div>
+        <div class="field">
+          <label for="dmytro-file-type">Dateityp</label>
+          <input id="dmytro-file-type" type="text" value="pdf" />
+        </div>
+        <div class="field">
+          <label for="dmytro-file-size">Dateigröße (KB)</label>
+          <input id="dmytro-file-size" type="number" value="1000" />
+        </div>
+      </div>
 
-    <label>Lektion Nummer:</label>
-    <input id="dmytro-lesson-number" type="number" value="2" />
-    <br />
+      <button class="btn btn-primary" onclick="dmytroAddLesson()">Lektion hinzufügen</button>
+      <p id="dmytro-result" class="status-msg"></p>
 
-    <label>Lektion Titel:</label>
-    <input id="dmytro-lesson-title" type="text" value="Neue Lektion" />
-    <br />
+      <div class="report-block">
+        <h3>📊 Report 2 — Anzahl Ressourcen pro Kurs</h3>
+        <button class="btn btn-ghost" onclick="dmytroReport()">Run Report</button>
+        <div id="dmytro-report"></div>
+      </div>
+    </section>
 
-    <label>Dateiname:</label>
-    <input id="dmytro-file-name" type="text" value="new_resource.pdf" />
-    <br />
+    <!-- ── SINA — UC3 Kurs verwalten ──────────────────────────────────── -->
+    <section id="sina-section" class="card">
+      <div class="card-header">
+        <div>
+          <h2>Kursverwaltung <span class="badge">UC3 · Sina</span></h2>
+          <p class="muted">Kurse anlegen, bearbeiten und auswerten.</p>
+        </div>
+        <div class="db-switch">
+          <button class="db-btn active" data-mode="sql" onclick="sinaMode('sql', this)">SQL</button>
+          <button class="db-btn" data-mode="mongo" onclick="sinaMode('mongo', this)">MongoDB</button>
+        </div>
+      </div>
 
-    <label>Dateityp:</label>
-    <input id="dmytro-file-type" type="text" value="pdf" />
-    <br />
+      <fieldset>
+        <legend>Neuen Kurs anlegen</legend>
+        <div class="form-grid">
+          <div class="field">
+            <label for="sina-teacher">Teacher</label>
+            <select id="sina-teacher"></select>
+          </div>
+          <div class="field">
+            <label for="sina-titel">Titel</label>
+            <input id="sina-titel" type="text" placeholder="Kurs Titel" />
+          </div>
+          <div class="field span-2">
+            <label for="sina-kat">Kategorie</label>
+            <select id="sina-kat">
+              <option>Datenbank System</option>
+              <option>Programmierung</option>
+              <option>Mathematik</option>
+              <option>IT-Sicherheit</option>
+              <option>Software Engineering</option>
+              <option>Intelligente Systeme</option>
+              <option>Statistik</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="sinaCreate()">Kurs anlegen</button>
+      </fieldset>
 
-    <label>Dateigröße:</label>
-    <input id="dmytro-file-size" type="number" value="1000" />
-    <br />
+      <fieldset>
+        <legend>Kurs bearbeiten</legend>
+        <div class="form-grid">
+          <div class="field">
+            <label for="sina-edit-course">Kurs</label>
+            <select id="sina-edit-course"></select>
+          </div>
+          <div class="field">
+            <label for="sina-edit-titel">Neuer Titel</label>
+            <input id="sina-edit-titel" type="text" placeholder="Neuer Titel" />
+          </div>
+          <div class="field span-2">
+            <label for="sina-edit-kat">Kategorie</label>
+            <select id="sina-edit-kat">
+              <option>Datenbank System</option>
+              <option>Programmierung</option>
+              <option>Mathematik</option>
+              <option>IT-Sicherheit</option>
+              <option>Software Engineering</option>
+              <option>Intelligente Systeme</option>
+              <option>Statistik</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="sinaEdit()">Kurs bearbeiten</button>
+      </fieldset>
 
-    <button onclick="dmytroAddLesson()">Lektion hinzufügen</button>
+      <p id="sina-result" class="status-msg"></p>
 
-    <p id="dmytro-result"></p>
+      <div class="report-block">
+        <h3>📊 Report 3 — Courses per Teacher</h3>
+        <button class="btn btn-ghost" onclick="sinaReport()">Run Report</button>
+        <div id="sina-report"></div>
+      </div>
+    </section>
+  </main>
 
-    <hr />
-
-    <h3>Report 2 – Anzahl Ressourcen pro Kurs</h3>
-    <button onclick="dmytroReport()">Run Report</button>
-    <div id="dmytro-report"></div>
-  </div>
-  <hr />
-  <!-- ── SINA ── UC3 Kurs verwalten ───────────────── -->
-  <div id="sina-section">
-
-    <!-- Mode Switch -->
-    <h2>Kursverwaltung</h2>
-    <button onclick="sinaMode('sql')">SQL</button>
-    <button onclick="sinaMode('mongo')">MongoDB</button>
-    <hr style="border:1px dashed gray;">
-
-    <!-- Create Course -->
-    <h3>Neuen Kurs anlegen</h3>
-    <label>Teacher:</label>
-    <select id="sina-teacher"></select>
-    <br />
-    <label>Titel:</label>
-    <input id="sina-titel" type="text" placeholder="Kurs Titel" />
-    <br />
-    <label>Kategorie:</label>
-    <select id="sina-kat">
-      <option>Datenbank System</option>
-      <option>Programmierung</option>
-      <option>Mathematik</option>
-      <option>IT-Sicherheit</option>
-      <option>Software Engineering</option>
-      <option>Intelligente Systeme</option>
-      <option>Statistik</option>
-    </select>
-    <br />
-    <button onclick="sinaCreate()">Kurs anlegen</button>
-
-    <!-- Edit Course -->
-    <h3>Kurs bearbeiten</h3>
-    <label>Kurs:</label>
-    <select id="sina-edit-course"></select>
-    <br />
-    <label>Neuer Titel:</label>
-    <input id="sina-edit-titel" type="text" placeholder="Neuer Titel" />
-    <br />
-    <label>Kategorie:</label>
-    <select id="sina-edit-kat">
-      <option>Datenbank System</option>
-      <option>Programmierung</option>
-      <option>Mathematik</option>
-      <option>IT-Sicherheit</option>
-      <option>Software Engineering</option>
-      <option>Intelligente Systeme</option>
-      <option>Statistik</option>
-    </select>
-    <br />
-    <button onclick="sinaEdit()">Kurs bearbeiten</button>
-    <hr style="border:1px dashed gray;">
-
-    <!-- Report -->
-    <h3>Report 3 – Courses per Teacher</h3>
-    <button onclick="sinaReport()">Run Report</button>
-    <div id="sina-report"></div>
-
-  </div>
-
-  <!-- ── MURAD + DMYTRO ── Generate Data + Migrate ── -->
-  <hr />
-  <h2>Generate and Migrate Data</h2>
-  <div>
-    <!-- <button>Generate Data</button> -->
-    <button onclick="generateData()">Generate Data</button>
-
-    <p id="generate-result"></p>
-
-    <script>
-      async function generateData() {
-        const resultElement = document.getElementById('generate-result');
-
-        if (!confirm("Existing data will be deleted and replaced. Continue?")) {
-          return;
-        }
-
-        try {
-          const response = await fetch('/api/generate', { method: 'POST' });
-          const data = await response.json();
-
-          if (data.success) {
-            resultElement.innerText =
-              data.message +
-              " Students: " + data.statistics.students +
-              ", Teachers: " + data.statistics.teachers +
-              ", Courses: " + data.statistics.courses +
-              ", Lessons: " + data.statistics.lessons +
-              ", Resources: " + data.statistics.resources;
-
-            resultElement.style.color = "green";
-
-            loadMuradData();
-            loadDmytroCourses();
-            loadSinaDropdowns();
-          } else {
-            resultElement.innerText = data.message;
-            resultElement.style.color = "red";
-          }
-
-        } catch (error) {
-          resultElement.innerText = 'Error: ' + error;
-          resultElement.style.color = "red";
-        }
-      }
-    </script>
-    <!-- <button>Migrate to MongoDB</button> -->
-
-    <button onclick="migrateData()">Migrate to MongoDB</button>
-
-    <p id="migrate-result"></p>
-
-    <script>
-      function migrateData() {
-        fetch('/api/migrate', { method: 'POST' })
-          .then(response => response.json())
-          .then(data => {
-            document.getElementById('migrate-result').innerText = data.message;
-          })
-          .catch(error => {
-            document.getElementById('migrate-result').innerText = 'Error: ' + error;
-          });
-      }
-    </script>
-  </div>
+  <footer class="site-footer">
+    Lernplattform — Group 12 · ISE 2026S · Built with Flask, MariaDB &amp; MongoDB
+  </footer>
 
   <script>
-    // Murad's functions
+    // ── Shared helpers ─────────────────────────────────────────────────
+
+    function setActiveDbButton(button) {
+      if (!button) return;
+      const switcher = button.closest('.db-switch');
+      if (!switcher) return;
+      switcher.querySelectorAll('.db-btn').forEach(btn => btn.classList.remove('active'));
+      button.classList.add('active');
+    }
+
+    function setStatus(el, message, isSuccess) {
+      el.textContent = message;
+      el.classList.remove('success', 'error');
+      el.classList.add(isSuccess ? 'success' : 'error');
+    }
+
+    function renderTable(el, rows) {
+      if (!rows.length) {
+        el.innerHTML = '<p class="status-msg">No results.</p>';
+        return;
+      }
+
+      const cols = Object.keys(rows[0]);
+
+      el.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${rows.map(r => `<tr>${cols.map(c => `<td>${r[c]}</td>`).join('')}</tr>`).join('')}
+        </tbody>
+      </table></div>`;
+    }
+
+    // ── Generate / Migrate ──────────────────────────────────────────────
+
+    async function generateData() {
+      const resultElement = document.getElementById('generate-result');
+
+      if (!confirm("Existing data will be deleted and replaced. Continue?")) {
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/generate', { method: 'POST' });
+        const data = await response.json();
+
+        if (data.success) {
+          setStatus(resultElement,
+            data.message +
+            " Students: " + data.statistics.students +
+            ", Teachers: " + data.statistics.teachers +
+            ", Courses: " + data.statistics.courses +
+            ", Lessons: " + data.statistics.lessons +
+            ", Resources: " + data.statistics.resources,
+            true
+          );
+
+          loadMuradData();
+          loadDmytroCourses();
+          loadSinaDropdowns();
+        } else {
+          setStatus(resultElement, data.message, false);
+        }
+
+      } catch (error) {
+        setStatus(resultElement, 'Error: ' + error, false);
+      }
+    }
+
+    async function migrateData() {
+      const resultElement = document.getElementById('migrate-result');
+
+      try {
+        const response = await fetch('/api/migrate', { method: 'POST' });
+        const data = await response.json();
+        setStatus(resultElement, data.message, data.success);
+      } catch (error) {
+        setStatus(resultElement, 'Error: ' + error, false);
+      }
+    }
+
+    // ── Murad's functions ────────────────────────────────────────────────
 
     let muradDb = 'sql';
 
-    function muradMode(m) {
+    function muradMode(m, btn) {
       muradDb = m;
+      setActiveDbButton(btn);
       loadMuradData();
     }
 
@@ -248,38 +346,25 @@
 
       const data = await response.json();
 
-      document.getElementById('murad-result').innerText =
-        data.message || data.error || 'Done';
+      setStatus(document.getElementById('murad-result'), data.message || data.error || 'Done', response.ok);
     }
 
     async function muradReport() {
       const base = muradDb === 'sql' ? '/api/sql' : '/api/mongo';
 
       const rows = await fetch(base + '/report1').then(r => r.json());
-      const el = document.getElementById('murad-report');
-
-      if (!rows.length) {
-        el.innerHTML = 'No results.';
-        return;
-      }
-
-      const cols = Object.keys(rows[0]);
-
-      el.innerHTML = `<table border="1" cellpadding="8">
-      <tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>
-      ${rows.map(r =>
-        `<tr>${cols.map(c => `<td>${r[c]}</td>`).join('')}</tr>`
-      ).join('')}
-    </table>`;
+      renderTable(document.getElementById('murad-report'), rows);
     }
 
     loadMuradData();
 
-    // Dmytro's functions
+    // ── Dmytro's functions ───────────────────────────────────────────────
+
     let dmytroDb = 'sql';
 
-    function dmytroMode(m) {
+    function dmytroMode(m, btn) {
       dmytroDb = m;
+      setActiveDbButton(btn);
       loadDmytroCourses();
     }
 
@@ -314,37 +399,25 @@
       });
 
       const data = await response.json();
-      document.getElementById('dmytro-result').innerText =
-        data.message || data.error || 'Done';
+      setStatus(document.getElementById('dmytro-result'), data.message || data.error || 'Done', response.ok);
     }
 
     async function dmytroReport() {
       const base = dmytroDb === 'sql' ? '/api/sql' : '/api/mongo';
 
       const rows = await fetch(base + '/report2').then(r => r.json());
-      const el = document.getElementById('dmytro-report');
-
-      if (!rows.length) {
-        el.innerHTML = 'No results.';
-        return;
-      }
-
-      const cols = Object.keys(rows[0]);
-
-      el.innerHTML = `<table border="1" cellpadding="8">
-      <tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>
-      ${rows.map(r =>
-        `<tr>${cols.map(c => `<td>${r[c]}</td>`).join('')}</tr>`
-      ).join('')}
-    </table>`;
+      renderTable(document.getElementById('dmytro-report'), rows);
     }
 
     loadDmytroCourses();
-    // ── SINA ──────────────────────────────────────────────
+
+    // ── Sina's functions ─────────────────────────────────────────────────
+
     let sinaDb = 'sql';
 
-    function sinaMode(m) {
+    function sinaMode(m, btn) {
       sinaDb = m;
+      setActiveDbButton(btn);
       loadSinaDropdowns();
     }
 
@@ -373,7 +446,7 @@
         })
       });
       const d = await r.json();
-      alert(d.error || 'Course created! ID: ' + d.kursID);
+      setStatus(document.getElementById('sina-result'), d.error || ('Course created! ID: ' + d.kursID), r.ok);
       loadSinaDropdowns();
     }
 
@@ -389,27 +462,18 @@
         })
       });
       const d = await r.json();
-      alert(d.error || 'Course updated!');
+      setStatus(document.getElementById('sina-result'), d.error || 'Course updated!', r.ok);
       loadSinaDropdowns();
     }
 
     async function sinaReport() {
       const base = sinaDb === 'sql' ? '/api/sql' : '/api/mongo';
       const rows = await fetch(base + '/report3').then(r => r.json());
-      const el = document.getElementById('sina-report');
-
-      if (!rows.length) { el.innerHTML = 'No results.'; return; }
-
-      const cols = Object.keys(rows[0]);
-      el.innerHTML = `<table border="1" cellpadding="8">
-        <tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>
-        ${rows.map(r => `<tr>${cols.map(c => `<td>${r[c]}</td>`).join('')}</tr>`).join('')}
-      </table>`;
+      renderTable(document.getElementById('sina-report'), rows);
     }
 
     loadSinaDropdowns();
   </script>
-
 </body>
 
 </html>
